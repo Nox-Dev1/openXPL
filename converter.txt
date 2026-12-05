@@ -1,0 +1,210 @@
+const mode = prompt(
+    "Conversion mode:\nG = Grayscale\nC = CGA Colour (dithered)",
+    "C"
+);
+
+const w = parseInt(prompt("Width:", "480"), 10);
+const h = parseInt(prompt("Height:", "360"), 10);
+
+const input = document.createElement("input");
+input.type = "file";
+
+const button = document.createElement("button");
+button.textContent = "Choose Image";
+document.body.appendChild(button);
+
+button.onclick = () => {
+    button.remove();
+    input.click();
+};
+
+input.onchange = async () => {
+    const file = input.files[0];
+
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+
+    img.onload = () => {
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        const hex = "0123456789ABCDEF";
+        let out = "";
+
+        const cga = [
+            [0, 0, 0],         // 0 Black
+            [0, 0, 170],       // 1 Blue
+            [0, 170, 0],       // 2 Green
+            [0, 170, 170],     // 3 Cyan
+            [170, 0, 0],       // 4 Red
+            [170, 0, 170],     // 5 Magenta
+            [170, 85, 0],      // 6 Brown
+            [170, 170, 170],   // 7 Light Grey
+            [85, 85, 85],      // 8 Dark Grey
+            [85, 85, 255],     // 9 Light Blue
+            [85, 255, 85],     // A Light Green
+            [85, 255, 255],    // B Light Cyan
+            [255, 85, 85],     // C Light Red
+            [255, 85, 255],    // D Light Magenta
+            [255, 255, 85],    // E Yellow
+            [255, 255, 255]    // F White
+        ];
+
+        if ((mode || "").toUpperCase().startsWith("G")) {
+
+            for (let i = 0; i < data.length; i += 4) {
+
+                const alpha = data[i + 3];
+
+                if (alpha <= 124) {
+                    out += "t";
+                    continue;
+                }
+
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+
+                const gray = Math.round((r + g + b) / 3);
+                const level = Math.floor(gray * 15 / 255);
+
+                out += hex[level];
+            }
+
+        } else {
+
+            const pixels = new Float32Array(data.length);
+
+            for (let i = 0; i < data.length; i++) {
+                pixels[i] = data[i];
+            }
+
+            function nearestCGA(r, g, b) {
+                let bestIndex = 0;
+                let bestDist = Infinity;
+
+                for (let i = 0; i < cga.length; i++) {
+
+                    const [cr, cg, cb] = cga[i];
+
+                    const dr = r - cr;
+                    const dg = g - cg;
+                    const db = b - cb;
+
+                    const dist = dr * dr + dg * dg + db * db;
+
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestIndex = i;
+                    }
+                }
+
+                return bestIndex;
+            }
+
+            function distributeError(x, y, er, eg, eb, factor) {
+
+                if (x < 0 || x >= w || y < 0 || y >= h) {
+                    return;
+                }
+
+                const p = (y * w + x) * 4;
+
+                pixels[p]     += er * factor;
+                pixels[p + 1] += eg * factor;
+                pixels[p + 2] += eb * factor;
+            }
+
+            for (let y = 0; y < h; y++) {
+
+                const reverse = y & 1;
+
+                if (!reverse) {
+
+                    for (let x = 0; x < w; x++) {
+
+                        const p = (y * w + x) * 4;
+
+                        const alpha = pixels[p + 3];
+
+                        if (alpha <= 124) {
+                            out += "t";
+                            continue;
+                        }
+
+                        const r = pixels[p];
+                        const g = pixels[p + 1];
+                        const b = pixels[p + 2];
+
+                        const idx = nearestCGA(r, g, b);
+
+                        out += hex[idx];
+
+                        const [nr, ng, nb] = cga[idx];
+
+                        const er = r - nr;
+                        const eg = g - ng;
+                        const eb = b - nb;
+
+                        distributeError(x + 1, y    , er, eg, eb, 7 / 16);
+                        distributeError(x - 1, y + 1, er, eg, eb, 3 / 16);
+                        distributeError(x    , y + 1, er, eg, eb, 5 / 16);
+                        distributeError(x + 1, y + 1, er, eg, eb, 1 / 16);
+                    }
+
+                } else {
+
+                    for (let x = w - 1; x >= 0; x--) {
+
+                        const p = (y * w + x) * 4;
+
+                        const alpha = pixels[p + 3];
+
+                        if (alpha <= 124) {
+                            out += "t";
+                            continue;
+                        }
+
+                        const r = pixels[p];
+                        const g = pixels[p + 1];
+                        const b = pixels[p + 2];
+
+                        const idx = nearestCGA(r, g, b);
+
+                        out += hex[idx];
+
+                        const [nr, ng, nb] = cga[idx];
+
+                        const er = r - nr;
+                        const eg = g - ng;
+                        const eb = b - nb;
+
+                        distributeError(x - 1, y    , er, eg, eb, 7 / 16);
+                        distributeError(x + 1, y + 1, er, eg, eb, 3 / 16);
+                        distributeError(x    , y + 1, er, eg, eb, 5 / 16);
+                        distributeError(x - 1, y + 1, er, eg, eb, 1 / 16);
+                    }
+                }
+            }
+        }
+
+        console.log("Length:", out.length);
+
+        const blob = new Blob(
+            [out],
+            { type: "text/plain" }
+        );
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "convert_img.txt";
+        a.click();
+    };
+};
