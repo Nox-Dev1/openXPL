@@ -54,13 +54,18 @@ a:visited {
   <p>OpenXPL is a Graphics Toolkit project based on scratch. It adds more features to pen.</p>
   <br>
   <a href="https://scratch.mit.edu/projects/1364815077" target="_blank" >
-Go to the project page
+I want to go to the project page
 </a>
 <br>
   <a href="https://scratch.mit.edu/studios/51842299/" target="_blank" >
-Go to the project studio
+I want to go to the project studio page
 </a>
   <br>
+  <marquee direction="right" scrollamount="5" scrolldelay="60" loop="-1"> NEW! SPIF (scratch pen image file) RENDERING! </marquee>
+  <br>
+  <button onclick="window.location.href='convertor.txt'">
+    I want to download the PNG to SPIF Converter (Javascript file, you can run it in any webpage, or even about:blank)
+</button>
   <br>
   <h1>openXPL Mods</h1>
   <br>
@@ -82,11 +87,11 @@ Go to XPL.ui
   <h2>xpl.circle</h2>
   <p>This function lets you draw circles. The inputs are:</p>
   <p>Radius</p>
-  <p>Angle step rate</p>
+  <p>Angle step space</p>
   <p>x y Coordinates of the center of the circle</p>
   <br>
-  <p>The radius lets you control... well the radius... Basically the radius is the amount of pixels from the center to the edge of the circle.</p>
-  <p>The angle step rate lets you control the amount of space between the dots that make up the circle. Lower makes the circle smoother, best for circles with high radius, while higher is less smoother, best for circles with a low radius.</p>
+  <p>The radius is the euclidean distance between the center of the circle and any outside point in the shape. If you didnt care about that well i tell you is the distance from the center of the circle to the edge. Mesmerizing technology innit</p>
+  <p>The angle step space lets you control the amount of space between the dots that make up the circle. Lower makes the circle smoother, best for circles with high radius, while higher is less smoother, best for circles with a low radius.</p>
   <p>The x and y coordinates define the position of the center of the circle.</p>
   <br>
   <h2>xpl.cls</h2>
@@ -115,7 +120,7 @@ Go to XPL.ui
   <br>
   <h2>xpl.thickness</h2>
   <br>
-  <p>It changes the thickness used when drawing. Im not sure in what is it measured since its just using the scratch thickness function. What i can tell you is that higher = thicker. Max is 100.</p>
+  <p>It changes the thickness used when drawing. Im not sure in what is it measured since its just using the scratch thickness function. What i can tell you is that higher number = fatter line. Max is 100. Or i mean could be higher but what are you gonna use it for huh?</p>
   <br>
   <h2>All of the 3D counterparts</h2>
   <br>
